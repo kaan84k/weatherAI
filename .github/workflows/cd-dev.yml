@@ -1,0 +1,17 @@
+name: CD - Dev
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy-dev:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run dev deployment
+        run: bash infra/scripts/deploy-dev.sh

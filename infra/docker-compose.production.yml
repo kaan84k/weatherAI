@@ -1,0 +1,107 @@
+version: "3.9"
+
+services:
+  traefik:
+    image: traefik:v3.1
+    command:
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.websecure.address=:443"
+      - "--certificatesresolvers.letsencrypt.acme.email=${TRAEFIK_ACME_EMAIL}"
+      - "--certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json"
+      - "--certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+      - "traefik_letsencrypt:/letsencrypt"
+    networks:
+      - public
+
+  backend:
+    image: ${BACKEND_IMAGE:-weatherai/backend:latest}
+    env_file:
+      - ../.env
+      - ./.env.production
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.backend.rule=Host(`${TRAEFIK_DOMAIN}`) && PathPrefix(`/api`)"
+      - "traefik.http.routers.backend.entrypoints=websecure"
+      - "traefik.http.routers.backend.tls.certresolver=letsencrypt"
+      - "traefik.http.middlewares.backend-strip.stripprefix.prefixes=/api"
+      - "traefik.http.routers.backend.middlewares=backend-strip"
+      - "traefik.http.services.backend.loadbalancer.server.port=8000"
+    depends_on:
+      - db
+      - redis
+    networks:
+      - public
+      - private
+
+  worker:
+    image: ${BACKEND_IMAGE:-weatherai/backend:latest}
+    command: celery -A app.tasks.celery_app worker --loglevel=info
+    env_file:
+      - ../.env
+      - ./.env.production
+    depends_on:
+      - db
+      - redis
+    networks:
+      - private
+
+  beat:
+    image: ${BACKEND_IMAGE:-weatherai/backend:latest}
+    command: celery -A app.tasks.celery_app beat --loglevel=info
+    env_file:
+      - ../.env
+      - ./.env.production
+    depends_on:
+      - redis
+    networks:
+      - private
+
+  db:
+    image: postgis/postgis:16-3.4
+    env_file:
+      - ../.env
+      - ./.env.production
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - private
+
+  redis:
+    image: redis:7
+    env_file:
+      - ../.env
+      - ./.env.production
+    volumes:
+      - redis_data:/data
+    networks:
+      - private
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    command:
+      - "--enable_metrics=cpu,memory,network,filesystem"
+    ports:
+      - "8080:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    networks:
+      - private
+
+networks:
+  public:
+  private:
+
+volumes:
+  db_data:
+  redis_data:
+  traefik_letsencrypt:

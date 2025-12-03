@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  pull_request:
+    branches: ["*"]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Install root tooling
+        run: npm ci
+
+      - name: Install frontend tooling
+        run: npm ci --prefix frontend
+
+      - name: Install backend tooling
+        run: npm ci --prefix backend
+
+      - name: Run lint
+        run: npm run lint
+
+      - name: Run tests
+        run: npm test

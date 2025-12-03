@@ -1,0 +1,9 @@
+{
+  "name": "weatherai-backend",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "lint": "echo \"Backend lint placeholder (add linter once code exists)\"",
+    "test": "echo \"Backend tests placeholder (add test runner once code exists)\""
+  }
+}

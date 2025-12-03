@@ -1,0 +1,9 @@
+{
+  "name": "weatherai-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "lint": "echo \"Frontend lint placeholder (add ESLint once code exists)\"",
+    "test": "echo \"Frontend tests placeholder (add test runner once code exists)\""
+  }
+}
